@@ -1,0 +1,7 @@
+{
+  "name": "AURA & CIE. PARIS — Haute Parfumerie",
+  "description": "Exquisite Parisian haute parfumerie, bespoke fragrances, and luxury scent collections inspired by French craftsmanship.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
