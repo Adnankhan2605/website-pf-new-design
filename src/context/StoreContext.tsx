@@ -10,7 +10,8 @@ import {
   ScentFamily,
   ProductFormat,
   Gender,
-  ScentNoteTag
+  ScentNoteTag,
+  BrandConfig
 } from '../types';
 import {
   INITIAL_PERFUMES,
@@ -81,6 +82,11 @@ interface StoreContextType {
   deleteProduct: (id: string) => void;
   resetDefaultProducts: () => void;
 
+  // Brand & Identity Configuration
+  brandConfig: BrandConfig;
+  updateBrandConfig: (updates: Partial<BrandConfig>) => void;
+  resetBrandConfig: () => void;
+
   // Cart & Automatic Slab Discounts
   cart: CartItem[];
   addToCart: (
@@ -146,6 +152,28 @@ const CURRENCY_RATES: Record<Currency, { rate: number; symbol: string; prefix: b
   EUR: { rate: 0.011, symbol: '€', prefix: false }
 };
 
+export const DEFAULT_BRAND_CONFIG: BrandConfig = {
+  brandName: 'HOUSE OF EM5',
+  shortMonogram: 'EM5',
+  tagline: 'A Symphony of Fragrance',
+  description:
+    'Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India. Whether you seek a captivating perfume for men or a mesmerizing fragrance for women, our curated collection has something for everyone.',
+  logoUrl: '',
+  logoDisplayMode: 'logo-and-text',
+  logoHeightPx: 36,
+  primaryAccentColor: '#C59B4E',
+  announcementMessages: [
+    'Free Shipping above 999 INR',
+    'FLAT 10% OFF On Orders above 1499 INR',
+    'FLAT 20% OFF On Orders above 2499 INR (Automatically Applied)',
+    'COD Eligible Above 999 INR'
+  ],
+  copyrightText: 'All rights reserved - EM5 Formulations Pvt Ltd',
+  instagramHandle: '@houseofem5',
+  supportEmail: 'care@houseofem5.com',
+  studioLocation: 'Indore, Madhya Pradesh, India'
+};
+
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Navigation
   const [activeView, setActiveView] = useState<AppView>('home');
@@ -172,6 +200,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     return null;
   });
+
+  // Brand Configuration from localStorage
+  const [brandConfig, setBrandConfig] = useState<BrandConfig>(() => {
+    try {
+      const saved = localStorage.getItem('em5_v2_brand_config');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...DEFAULT_BRAND_CONFIG, ...parsed };
+      }
+    } catch (e) {
+      console.error('Error loading brand config:', e);
+    }
+    return DEFAULT_BRAND_CONFIG;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('em5_v2_brand_config', JSON.stringify(brandConfig));
+      if (typeof document !== 'undefined') {
+        document.title = `${brandConfig.brandName} | ${brandConfig.tagline}`;
+      }
+    } catch (e) {
+      console.error('Error saving brand config:', e);
+    }
+  }, [brandConfig]);
 
   // Products from localStorage (using em5_v2_products key for the new 24-item catalog)
   const [products, setProducts] = useState<Product[]>(() => {
@@ -547,7 +600,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetDefaultProducts = () => {
     setProducts(INITIAL_PERFUMES);
-    showToast('Catalog Restored', 'Original House of EM5 collection restored.', 'info');
+    showToast('Catalog Restored', `Original ${brandConfig.brandName} collection restored.`, 'info');
+  };
+
+  // Brand & Identity handlers
+  const updateBrandConfig = (updates: Partial<BrandConfig>) => {
+    setBrandConfig((prev) => ({
+      ...prev,
+      ...updates
+    }));
+    showToast('Branding Updated', 'Your logo, brand name, and storefront identity have been updated.', 'success');
+  };
+
+  const resetBrandConfig = () => {
+    setBrandConfig(DEFAULT_BRAND_CONFIG);
+    showToast('Branding Reset', 'Restored original House of EM5 branding.', 'info');
   };
 
   return (
@@ -584,6 +651,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateProduct,
         deleteProduct,
         resetDefaultProducts,
+        brandConfig,
+        updateBrandConfig,
+        resetBrandConfig,
         cart,
         addToCart,
         updateCartQuantity,

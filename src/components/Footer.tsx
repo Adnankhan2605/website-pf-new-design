@@ -4,7 +4,7 @@ import { CheckCircle2, Instagram, Facebook, Youtube, Mail } from 'lucide-react';
 import { ProductFormat } from '../types';
 
 export const Footer: React.FC = () => {
-  const { setActiveView, navigateToCatalog } = useStore();
+  const { setActiveView, navigateToCatalog, brandConfig } = useStore();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -41,6 +41,16 @@ export const Footer: React.FC = () => {
     'Terms of Service',
     'Contact Us',
   ];
+
+  const showLogoImage =
+    Boolean(brandConfig.logoUrl) &&
+    (brandConfig.logoDisplayMode === 'logo-only' ||
+      brandConfig.logoDisplayMode === 'logo-and-text');
+
+  const showBrandText =
+    !brandConfig.logoUrl ||
+    brandConfig.logoDisplayMode === 'text-only' ||
+    brandConfig.logoDisplayMode === 'logo-and-text';
 
   return (
     <footer className="bg-[#111111] text-white border-t border-[#222222]">
@@ -96,14 +106,25 @@ export const Footer: React.FC = () => {
                 setActiveView('home');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-left group cursor-pointer"
+              className="text-left group cursor-pointer inline-flex items-center gap-3"
             >
-              <span className="font-sans text-xl font-extrabold tracking-[0.26em] text-white block">
-                HOUSE OF EM5
-              </span>
+              {showLogoImage && (
+                <img
+                  src={brandConfig.logoUrl}
+                  alt={brandConfig.brandName}
+                  style={{ height: `${brandConfig.logoHeightPx || 36}px` }}
+                  className="w-auto object-contain max-w-[150px] bg-white/10 p-1 rounded"
+                />
+              )}
+              {showBrandText && (
+                <span className="font-sans text-xl font-extrabold tracking-[0.26em] text-white uppercase block">
+                  {brandConfig.brandName || 'HOUSE OF EM5'}
+                </span>
+              )}
             </button>
             <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
-              Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India. Curated luxury fragrances, high-concentration Extrait &amp; Eau De Parfum sprays, solid perfumes, and private blends.
+              {brandConfig.description ||
+                'Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India.'}
             </p>
             <div className="flex items-center gap-3 pt-2">
               <a
@@ -205,7 +226,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Copyright Bar */}
         <div className="mt-14 pt-8 border-t border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
-          <p>All rights reserved - EM5 Formulations Pvt Ltd</p>
+          <p>{brandConfig.copyrightText || 'All rights reserved - EM5 Formulations Pvt Ltd'}</p>
           <div className="flex items-center gap-4 text-[11px] uppercase tracking-wider text-neutral-500">
             <span>UPI</span>
             <span>•</span>
@@ -222,3 +243,4 @@ export const Footer: React.FC = () => {
     </footer>
   );
 };
+

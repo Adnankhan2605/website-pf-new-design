@@ -180,3 +180,20 @@ export interface ToastMessage {
   title: string;
   description?: string;
 }
+
+export interface BrandConfig {
+  brandName: string;
+  shortMonogram: string;
+  tagline: string;
+  description: string;
+  logoUrl: string;
+  logoDisplayMode: 'text-only' | 'logo-only' | 'logo-and-text';
+  logoHeightPx: number;
+  primaryAccentColor: string;
+  announcementMessages: string[];
+  copyrightText: string;
+  instagramHandle: string;
+  supportEmail: string;
+  studioLocation: string;
+}
+

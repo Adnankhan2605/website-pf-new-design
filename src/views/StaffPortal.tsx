@@ -8,7 +8,8 @@ import {
   Gender,
   ProductFormat,
   LongevityLevel,
-  ProjectionLevel
+  ProjectionLevel,
+  BrandConfig
 } from '../types';
 import { LuxuryBottle } from '../components/LuxuryBottle';
 import {
@@ -29,7 +30,11 @@ import {
   KeyRound,
   LogOut,
   UploadCloud,
-  CheckCircle2
+  CheckCircle2,
+  Palette,
+  Image as ImageIcon,
+  Sparkles,
+  Megaphone
 } from 'lucide-react';
 
 const AUTHORIZED_PINS = ['1947', '1885'];
@@ -50,6 +55,9 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
     deleteProduct,
     updateOrderStatus,
     resetDefaultProducts,
+    brandConfig,
+    updateBrandConfig,
+    resetBrandConfig,
     showToast
   } = useStore();
 
@@ -67,9 +75,74 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
 
   // Management State
-  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'inventory'>('products');
+  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'inventory' | 'branding'>('products');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
+
+  // Branding Form State
+  const [brandDraft, setBrandDraft] = useState<BrandConfig>(brandConfig);
+  const [newAnnouncementText, setNewAnnouncementText] = useState('');
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
+  const [isLogoDragging, setIsLogoDragging] = useState(false);
+
+  const processLogoFile = (file: File) => {
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'image/svg+xml'];
+    if (!validTypes.includes(file.type)) {
+      showToast('Unsupported Format', 'Please upload a PNG, SVG, JPG, or WebP logo file.', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File Too Large', 'Please select a logo image smaller than 5MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setBrandDraft((prev) => ({
+        ...prev,
+        logoUrl: base64,
+        logoDisplayMode: prev.logoDisplayMode === 'text-only' ? 'logo-and-text' : prev.logoDisplayMode
+      }));
+      showToast('Logo Attached', 'Custom brand logo uploaded. Click "Save Branding Changes" to publish.', 'success');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const applyPresetSvgLogo = (preset: 'crest' | 'monogram' | 'diamond') => {
+    const monogram = (brandDraft.shortMonogram || 'EM5').slice(0, 4).toUpperCase();
+    const accent = brandDraft.primaryAccentColor || '#C59B4E';
+    let svg = '';
+    if (preset === 'crest') {
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54" fill="#111111" stroke="${accent}" stroke-width="4"/><circle cx="60" cy="60" r="46" stroke="${accent}" stroke-width="1.2" stroke-dasharray="4 3"/><text x="60" y="68" text-anchor="middle" fill="${accent}" font-family="Georgia, serif" font-size="26" font-weight="bold" letter-spacing="3">${monogram}</text></svg>`;
+    } else if (preset === 'monogram') {
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none"><rect x="6" y="6" width="108" height="108" rx="8" fill="#111111" stroke="${accent}" stroke-width="4"/><rect x="14" y="14" width="92" height="92" rx="4" stroke="${accent}" stroke-width="1"/><text x="60" y="69" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="26" font-weight="800" letter-spacing="4">${monogram}</text></svg>`;
+    } else {
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none"><polygon points="60,6 114,60 60,114 6,60" fill="#111111" stroke="${accent}" stroke-width="4"/><text x="60" y="68" text-anchor="middle" fill="${accent}" font-family="Georgia, serif" font-size="24" font-weight="bold" letter-spacing="2">${monogram}</text></svg>`;
+    }
+    const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    setBrandDraft((prev) => ({
+      ...prev,
+      logoUrl: dataUrl,
+      logoDisplayMode: prev.logoDisplayMode === 'text-only' ? 'logo-and-text' : prev.logoDisplayMode
+    }));
+  };
+
+  const handleSaveBranding = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateBrandConfig(brandDraft);
+  };
+
+  const handleResetBranding = () => {
+    resetBrandConfig();
+    setTimeout(() => {
+      try {
+        const saved = localStorage.getItem('em5_v2_brand_config');
+        if (saved) setBrandDraft(JSON.parse(saved));
+      } catch {
+        // ignore
+      }
+    }, 50);
+  };
 
   // New product form model
   const [formData, setFormData] = useState<Partial<Product>>({
@@ -481,18 +554,27 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Top Staff Navigation Header */}
       <div className="bg-[#111111] text-white p-6 sm:p-8 border border-[#C59B4E]/30 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.3em] text-[#C59B4E] font-medium flex items-center gap-2">
-            <span>HOUSE OF EM5</span>
-            <span aria-hidden="true">·</span>
-            <span>Studio Inventory &amp; Order Console</span>
+        <div className="flex items-center gap-4">
+          {brandConfig.logoUrl && (
+            <img
+              src={brandConfig.logoUrl}
+              alt={brandConfig.brandName}
+              className="h-12 w-auto object-contain bg-white/10 p-1.5 rounded border border-[#C59B4E]/40"
+            />
+          )}
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.3em] text-[#C59B4E] font-medium flex items-center gap-2">
+              <span>{brandConfig.brandName || 'HOUSE OF EM5'}</span>
+              <span aria-hidden="true">·</span>
+              <span>Studio Inventory &amp; Branding Console</span>
+            </div>
+            <h1 className="font-serif text-3xl text-white mt-1">
+              Catalog, Branding &amp; Fulfillment Portal
+            </h1>
+            <p className="text-xs text-zinc-300 font-light mt-0.5">
+              Customize logo &amp; brand name, manage perfume sprays, stock counts, and customer orders.
+            </p>
           </div>
-          <h1 className="font-serif text-3xl text-white mt-1">
-            Catalog &amp; Fulfillment Portal
-          </h1>
-          <p className="text-xs text-zinc-300 font-light mt-0.5">
-            Manage perfume sprays, solid balms, elixirs, stock counts, and customer orders.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -502,6 +584,17 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Public Store</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setBrandDraft(brandConfig);
+              setActiveTab('branding');
+            }}
+            className="px-3.5 py-2 border border-[#C59B4E]/60 hover:border-[#E6C674] text-[#E6C674] text-xs uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Branding &amp; Logo</span>
           </button>
 
           <button
@@ -578,7 +671,7 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-zinc-200 text-xs uppercase tracking-wider mb-6">
+      <div className="flex flex-wrap border-b border-zinc-200 text-xs uppercase tracking-wider mb-6">
         <button
           onClick={() => setActiveTab('products')}
           className={`py-3 px-6 font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
@@ -608,6 +701,20 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
           }`}
         >
           Quick Stock Control
+        </button>
+        <button
+          onClick={() => {
+            setBrandDraft(brandConfig);
+            setActiveTab('branding');
+          }}
+          className={`py-3 px-6 font-semibold transition-colors border-b-2 -mb-px cursor-pointer flex items-center gap-2 ${
+            activeTab === 'branding'
+              ? 'border-[#C59B4E] text-zinc-900 bg-white'
+              : 'border-transparent text-zinc-500 hover:text-zinc-800'
+          }`}
+        >
+          <Palette className="w-3.5 h-3.5 text-[#C59B4E]" />
+          <span>Branding &amp; Logo</span>
         </button>
       </div>
 
@@ -1140,6 +1247,538 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({ onExit }) => {
             ))}
           </div>
         </div>
+      )}
+
+      {/* TAB 4: BRANDING & LOGO CUSTOMIZATION */}
+      {activeTab === 'branding' && (
+        <form onSubmit={handleSaveBranding} className="space-y-8">
+          {/* Live Header & Footer Preview Banner */}
+          <div className="bg-white border border-zinc-200 p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.25em] text-[#8F6A24] font-semibold">
+                  LIVE STOREFRONT PREVIEW
+                </span>
+                <h3 className="font-serif text-xl text-zinc-900">
+                  Header Logo, Brand Wordmark &amp; Announcement Preview
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetBranding}
+                  className="px-3.5 py-2 border border-zinc-300 hover:border-zinc-800 text-zinc-700 text-xs uppercase tracking-wider cursor-pointer flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Defaults</span>
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-[#111111] hover:bg-zinc-800 text-[#E6C674] text-xs uppercase tracking-wider font-semibold cursor-pointer flex items-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Branding Changes</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Simulated Storefront Header */}
+            <div className="border border-zinc-300 overflow-hidden">
+              <div className="bg-[#111111] text-white py-2 px-4 text-center text-[11px] tracking-[0.14em] uppercase font-medium">
+                {brandDraft.announcementMessages?.[0] || 'Free Shipping above 999 INR'}
+              </div>
+              <div className="bg-white px-6 py-4 flex items-center justify-between border-b border-zinc-200">
+                <div className="hidden sm:flex items-center gap-4 text-[11px] text-zinc-500">
+                  <span>Shop All Perfumes</span>
+                  <span>Shop By Gender</span>
+                  <span>Collections</span>
+                </div>
+                <div className="inline-flex items-center gap-2.5 mx-auto">
+                  {Boolean(brandDraft.logoUrl) &&
+                    (brandDraft.logoDisplayMode === 'logo-only' ||
+                      brandDraft.logoDisplayMode === 'logo-and-text') && (
+                      <img
+                        src={brandDraft.logoUrl}
+                        alt={brandDraft.brandName}
+                        style={{ height: `${brandDraft.logoHeightPx || 36}px` }}
+                        className="w-auto object-contain max-w-[160px]"
+                      />
+                    )}
+                  {(!brandDraft.logoUrl ||
+                    brandDraft.logoDisplayMode === 'text-only' ||
+                    brandDraft.logoDisplayMode === 'logo-and-text') && (
+                    <span className="font-sans text-lg sm:text-xl font-bold tracking-[0.26em] text-[#111111] uppercase">
+                      {brandDraft.brandName || 'HOUSE OF EM5'}
+                    </span>
+                  )}
+                </div>
+                <div className="hidden sm:flex items-center gap-3 text-[11px] text-zinc-500">
+                  <span>Login / Sign Up</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#111111] text-white text-[10px]">0</span>
+                </div>
+              </div>
+              {/* Simulated Editorial Intro */}
+              <div className="bg-[#F7F5F2] py-6 px-4 text-center space-y-2">
+                <h4 className="font-serif text-2xl text-[#111111]">
+                  {brandDraft.tagline || 'A Symphony of Fragrance'}
+                </h4>
+                <p className="text-xs text-[#666666] max-w-xl mx-auto">
+                  {brandDraft.description}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Left Column: Logo Image Upload, Presets & Display Mode */}
+            <div className="lg:col-span-6 bg-white border border-zinc-200 p-6 space-y-6">
+              <div className="border-b border-zinc-100 pb-3">
+                <h3 className="font-serif text-xl text-zinc-900 flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-[#C59B4E]" />
+                  <span>Brand Logo &amp; Display Settings</span>
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Upload a custom logo image, paste a logo URL, or generate a luxury emblem.
+                </p>
+              </div>
+
+              <input
+                type="file"
+                ref={logoFileInputRef}
+                accept="image/png, image/jpeg, image/jpg, image/webp, image/svg+xml"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) processLogoFile(file);
+                }}
+                className="hidden"
+              />
+
+              {brandDraft.logoUrl ? (
+                <div className="p-4 bg-[#111111] border border-[#C59B4E]/50 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="w-20 h-20 bg-white/10 border border-[#C59B4E]/40 rounded flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                      <img
+                        src={brandDraft.logoUrl}
+                        alt="Brand Logo Preview"
+                        className="max-w-full max-h-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[#E6C674] text-xs font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-[#C59B4E]" />
+                        <span>Active Brand Logo</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 mt-1">
+                        Displayed in header, footer, and printable tax invoices.
+                      </p>
+                      <div className="mt-2.5 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => logoFileInputRef.current?.click()}
+                          className="text-[11px] uppercase tracking-wider text-[#E6C674] hover:underline font-semibold cursor-pointer"
+                        >
+                          Upload New Logo
+                        </button>
+                        <span className="text-zinc-600">·</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBrandDraft((prev) => ({
+                              ...prev,
+                              logoUrl: ''
+                            }))
+                          }
+                          className="text-[11px] uppercase tracking-wider text-rose-400 hover:text-rose-300 font-semibold cursor-pointer"
+                        >
+                          Remove Logo
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsLogoDragging(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    setIsLogoDragging(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsLogoDragging(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) processLogoFile(file);
+                  }}
+                  onClick={() => logoFileInputRef.current?.click()}
+                  className={`p-6 border-2 border-dashed text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
+                    isLogoDragging
+                      ? 'border-[#C59B4E] bg-[#C59B4E]/10'
+                      : 'border-zinc-300 bg-zinc-50 hover:bg-[#FAF6EC] hover:border-[#C59B4E]/60'
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-full bg-[#111111] text-[#C59B4E] flex items-center justify-center">
+                    <UploadCloud className="w-5 h-5" />
+                  </div>
+                  <p className="text-xs font-semibold text-zinc-800">
+                    Click to upload custom logo or drag &amp; drop (PNG, SVG, JPG, WebP)
+                  </p>
+                  <span className="text-[11px] text-zinc-500">
+                    Transparent PNG or SVG recommended for crisp header display
+                  </span>
+                </div>
+              )}
+
+              {/* Direct Logo Image URL Input */}
+              <div className="text-xs">
+                <label className="block text-zinc-700 font-medium mb-1">
+                  Or Paste Logo Image URL
+                </label>
+                <input
+                  type="text"
+                  value={brandDraft.logoUrl.startsWith('data:') ? '' : brandDraft.logoUrl}
+                  onChange={(e) =>
+                    setBrandDraft((prev) => ({
+                      ...prev,
+                      logoUrl: e.target.value,
+                      logoDisplayMode:
+                        e.target.value && prev.logoDisplayMode === 'text-only'
+                          ? 'logo-and-text'
+                          : prev.logoDisplayMode
+                    }))
+                  }
+                  placeholder="https://example.com/your-brand-logo.png"
+                  className="w-full p-2.5 border border-zinc-300 bg-zinc-50 focus:bg-white focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              {/* Instant Luxury Vector Emblem Generator */}
+              <div className="text-xs space-y-2 pt-1">
+                <span className="block text-zinc-700 font-medium">
+                  Or Generate Instant Luxury Monogram Logo (Uses Short Monogram &amp; Accent Color)
+                </span>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => applyPresetSvgLogo('crest')}
+                    className="p-2.5 border border-zinc-300 hover:border-[#C59B4E] bg-zinc-50 hover:bg-[#FAF6EC] text-zinc-800 font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#C59B4E]" />
+                    <span>Gold Crest Seal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPresetSvgLogo('monogram')}
+                    className="p-2.5 border border-zinc-300 hover:border-[#C59B4E] bg-zinc-50 hover:bg-[#FAF6EC] text-zinc-800 font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#C59B4E]" />
+                    <span>Square Monogram</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPresetSvgLogo('diamond')}
+                    className="p-2.5 border border-zinc-300 hover:border-[#C59B4E] bg-zinc-50 hover:bg-[#FAF6EC] text-zinc-800 font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#C59B4E]" />
+                    <span>Atelier Diamond</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Logo Display Mode & Size */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 text-xs">
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Header &amp; Footer Display Mode
+                  </label>
+                  <select
+                    value={brandDraft.logoDisplayMode}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({
+                        ...prev,
+                        logoDisplayMode: e.target.value as BrandConfig['logoDisplayMode']
+                      }))
+                    }
+                    className="w-full p-2.5 border border-zinc-300 bg-white"
+                  >
+                    <option value="logo-and-text">Logo Image + Brand Name Text</option>
+                    <option value="text-only">Brand Name Wordmark Only</option>
+                    <option value="logo-only">Logo Image Only</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Logo Height ({brandDraft.logoHeightPx || 36}px)
+                  </label>
+                  <input
+                    type="range"
+                    min={24}
+                    max={56}
+                    value={brandDraft.logoHeightPx || 36}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({
+                        ...prev,
+                        logoHeightPx: Number(e.target.value)
+                      }))
+                    }
+                    className="w-full accent-[#111111] mt-2 cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Brand Name, Monogram, Tagline & Accent */}
+            <div className="lg:col-span-6 bg-white border border-zinc-200 p-6 space-y-5 text-xs">
+              <div className="border-b border-zinc-100 pb-3">
+                <h3 className="font-serif text-xl text-zinc-900 flex items-center gap-2">
+                  <Palette className="w-5 h-5 text-[#C59B4E]" />
+                  <span>Logo Name &amp; Brand Identity</span>
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Configure your main brand wordmark, monogram, editorial tagline, and studio metadata.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Logo Name / Brand Wordmark *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={brandDraft.brandName}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({ ...prev, brandName: e.target.value }))
+                    }
+                    placeholder="e.g. HOUSE OF EM5"
+                    className="w-full p-2.5 border border-zinc-300 font-sans font-bold tracking-widest uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Short Monogram / Seal
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={brandDraft.shortMonogram}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({
+                        ...prev,
+                        shortMonogram: e.target.value.toUpperCase()
+                      }))
+                    }
+                    placeholder="e.g. EM5"
+                    className="w-full p-2.5 border border-zinc-300 font-serif font-bold tracking-wider uppercase text-center"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-zinc-700 font-medium mb-1">
+                  Editorial Tagline / Homepage Heading
+                </label>
+                <input
+                  type="text"
+                  value={brandDraft.tagline}
+                  onChange={(e) =>
+                    setBrandDraft((prev) => ({ ...prev, tagline: e.target.value }))
+                  }
+                  placeholder="e.g. A Symphony of Fragrance"
+                  className="w-full p-2.5 border border-zinc-300 font-serif text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-zinc-700 font-medium mb-1">
+                  Brand Story / Storefront Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={brandDraft.description}
+                  onChange={(e) =>
+                    setBrandDraft((prev) => ({ ...prev, description: e.target.value }))
+                  }
+                  className="w-full p-2.5 border border-zinc-300 leading-relaxed"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Instagram Community Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={brandDraft.instagramHandle}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({ ...prev, instagramHandle: e.target.value }))
+                    }
+                    placeholder="@houseofem5"
+                    className="w-full p-2.5 border border-zinc-300"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Primary Brand Accent Color
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={brandDraft.primaryAccentColor || '#C59B4E'}
+                      onChange={(e) =>
+                        setBrandDraft((prev) => ({
+                          ...prev,
+                          primaryAccentColor: e.target.value
+                        }))
+                      }
+                      className="h-9 w-12 border border-zinc-300 cursor-pointer"
+                    />
+                    <span className="font-mono text-zinc-600">
+                      {brandDraft.primaryAccentColor}
+                    </span>
+                    <div className="flex items-center gap-1 ml-auto">
+                      {['#C59B4E', '#D4AF37', '#B76E79', '#71717A', '#111111'].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() =>
+                            setBrandDraft((prev) => ({ ...prev, primaryAccentColor: hex }))
+                          }
+                          style={{ backgroundColor: hex }}
+                          className="w-5 h-5 rounded-full border border-zinc-300 cursor-pointer"
+                          title={hex}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Footer Copyright Notice
+                  </label>
+                  <input
+                    type="text"
+                    value={brandDraft.copyrightText}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({ ...prev, copyrightText: e.target.value }))
+                    }
+                    className="w-full p-2.5 border border-zinc-300"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-700 font-medium mb-1">
+                    Studio Dispatch Location (Invoices)
+                  </label>
+                  <input
+                    type="text"
+                    value={brandDraft.studioLocation}
+                    onChange={(e) =>
+                      setBrandDraft((prev) => ({ ...prev, studioLocation: e.target.value }))
+                    }
+                    className="w-full p-2.5 border border-zinc-300"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Announcement Bar Messages Editor */}
+          <div className="bg-white border border-zinc-200 p-6 space-y-4 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+              <div>
+                <h3 className="font-serif text-xl text-zinc-900 flex items-center gap-2">
+                  <Megaphone className="w-5 h-5 text-[#C59B4E]" />
+                  <span>Top Announcement Bar Messages</span>
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Customize the rotating promotional offers displayed at the very top of your storefront.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {brandDraft.announcementMessages.map((msg, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="w-6 text-center font-mono text-zinc-400">#{idx + 1}</span>
+                  <input
+                    type="text"
+                    value={msg}
+                    onChange={(e) => {
+                      const updated = [...brandDraft.announcementMessages];
+                      updated[idx] = e.target.value;
+                      setBrandDraft((prev) => ({ ...prev, announcementMessages: updated }));
+                    }}
+                    className="flex-1 p-2 border border-zinc-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = brandDraft.announcementMessages.filter((_, i) => i !== idx);
+                      setBrandDraft((prev) => ({ ...prev, announcementMessages: updated }));
+                    }}
+                    className="p-2 text-zinc-400 hover:text-rose-600 cursor-pointer"
+                    title="Remove message"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <input
+                type="text"
+                value={newAnnouncementText}
+                onChange={(e) => setNewAnnouncementText(e.target.value)}
+                placeholder="Add new announcement offer (e.g. Buy 2 Get 1 Complimentary Travel Spray)..."
+                className="flex-1 p-2.5 border border-zinc-300 bg-zinc-50"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newAnnouncementText.trim()) return;
+                  setBrandDraft((prev) => ({
+                    ...prev,
+                    announcementMessages: [...prev.announcementMessages, newAnnouncementText.trim()]
+                  }));
+                  setNewAnnouncementText('');
+                }}
+                className="px-4 py-2.5 bg-zinc-900 text-white uppercase tracking-wider font-semibold cursor-pointer flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Message</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={handleResetBranding}
+              className="px-5 py-3 border border-zinc-300 hover:border-zinc-900 text-zinc-700 text-xs uppercase tracking-wider font-semibold cursor-pointer"
+            >
+              Restore Default Branding
+            </button>
+            <button
+              type="submit"
+              className="px-8 py-3 bg-[#111111] hover:bg-zinc-800 text-[#E6C674] text-xs uppercase tracking-[0.18em] font-semibold cursor-pointer flex items-center gap-2 shadow-md"
+            >
+              <Save className="w-4 h-4" />
+              <span>Save Branding Changes</span>
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );

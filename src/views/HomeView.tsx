@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export const HomeView: React.FC = () => {
-  const { products, navigateToCatalog, openProductDetail } = useStore();
+  const { products, navigateToCatalog, openProductDetail, brandConfig } = useStore();
   const [heroSlide, setHeroSlide] = useState(0);
   const categorySliderRef = useRef<HTMLDivElement | null>(null);
 
@@ -22,7 +22,7 @@ export const HomeView: React.FC = () => {
   const heroSlides = [
     {
       id: 'private-blends',
-      eyebrow: 'HOUSE OF EM5 • LUXURY EXTRAIT COLLECTION',
+      eyebrow: `${(brandConfig.brandName || 'HOUSE OF EM5').toUpperCase()} • LUXURY EXTRAIT COLLECTION`,
       title: 'Private Blends',
       subtitle:
         'Rare oud, opulent patchouli, and golden amber crafted at 30% Extrait de Parfum concentration for extraordinary projection and longevity.',
@@ -187,10 +187,11 @@ export const HomeView: React.FC = () => {
       <section className="py-16 sm:py-20 px-4 sm:px-8 lg:px-12 max-w-[1440px] mx-auto">
         <div className="max-w-3xl mx-auto text-center space-y-5 mb-14">
           <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#111111] tracking-tight">
-            A Symphony of Fragrance
+            {brandConfig.tagline || 'A Symphony of Fragrance'}
           </h2>
           <p className="text-sm sm:text-base text-[#666666] leading-relaxed">
-            Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India. Whether you seek a captivating perfume for men or a mesmerizing fragrance for women, our curated collection has something for everyone.
+            {brandConfig.description ||
+              'Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India. Whether you seek a captivating perfume for men or a mesmerizing fragrance for women, our curated collection has something for everyone.'}
           </p>
           <div className="pt-2">
             <button
@@ -233,7 +234,7 @@ export const HomeView: React.FC = () => {
               className={`group relative h-[420px] sm:h-[460px] bg-gradient-to-b ${card.bgClass} overflow-hidden cursor-pointer border border-[#E5E5E5] flex flex-col justify-between p-8`}
             >
               <div className="flex items-center justify-between text-white/70 text-[11px] uppercase tracking-[0.22em]">
-                <span>HOUSE OF EM5</span>
+                <span>{brandConfig.brandName || 'HOUSE OF EM5'}</span>
                 <span>EXPLORE →</span>
               </div>
 
@@ -450,7 +451,7 @@ export const HomeView: React.FC = () => {
                   <LuxuryBottle product={item} size="sm" />
                 </div>
                 <span className="text-[10px] uppercase tracking-widest text-[#666666] mt-2">
-                  @houseofem5 • #{idx + 1}
+                  {brandConfig.instagramHandle || '@houseofem5'} • #{idx + 1}
                 </span>
 
                 {/* Hover Overlay */}

@@ -8,11 +8,13 @@ import {
   X,
   ChevronDown,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LogOut,
+  Package
 } from 'lucide-react';
 import { ProductFormat } from '../types';
 
-const ANNOUNCEMENT_MESSAGES = [
+const DEFAULT_ANNOUNCEMENT_MESSAGES = [
   'Free Shipping above 999 INR',
   'FLAT 10% OFF On Orders above 1499 INR',
   'FLAT 20% OFF On Orders above 2499 INR (Automatically Applied)',
@@ -34,27 +36,36 @@ const COLLECTIONS_DROPDOWN: ProductFormat[] = [
 
 export const Navbar: React.FC = () => {
   const {
+    activeView,
     setActiveView,
     cartCount,
     setIsCartDrawerOpen,
     setIsSearchModalOpen,
     setIsAuthModalOpen,
     currentUser,
-    navigateToCatalog
+    logoutUser,
+    navigateToCatalog,
+    brandConfig
   } = useStore();
 
   const [announcementIdx, setAnnouncementIdx] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [genderDropdownOpen, setGenderDropdownOpen] = useState(false);
   const [collectionsDropdownOpen, setCollectionsDropdownOpen] = useState(false);
+  const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
+
+  const announcementMessages =
+    brandConfig.announcementMessages && brandConfig.announcementMessages.length > 0
+      ? brandConfig.announcementMessages
+      : DEFAULT_ANNOUNCEMENT_MESSAGES;
 
   // Rotate top announcement bar every 3 seconds
   useEffect(() => {
     const timer = setInterval(() => {
-      setAnnouncementIdx((prev) => (prev + 1) % ANNOUNCEMENT_MESSAGES.length);
+      setAnnouncementIdx((prev) => (prev + 1) % announcementMessages.length);
     }, 3000);
     return () => clearInterval(timer);
-  }, []);
+  }, [announcementMessages.length]);
 
   const handleAccountClick = () => {
     if (currentUser) {
@@ -65,6 +76,25 @@ export const Navbar: React.FC = () => {
     }
   };
 
+  const handleSignOut = () => {
+    setAccountDropdownOpen(false);
+    setMobileMenuOpen(false);
+    logoutUser();
+    if (activeView === 'account') {
+      setActiveView('home');
+    }
+  };
+
+  const showLogoImage =
+    Boolean(brandConfig.logoUrl) &&
+    (brandConfig.logoDisplayMode === 'logo-only' ||
+      brandConfig.logoDisplayMode === 'logo-and-text');
+
+  const showBrandText =
+    !brandConfig.logoUrl ||
+    brandConfig.logoDisplayMode === 'text-only' ||
+    brandConfig.logoDisplayMode === 'logo-and-text';
+
   return (
     <header className="sticky top-0 z-40 w-full bg-white text-[#111111] border-b border-[#E5E5E5]">
       {/* 1. Top Rotating Announcement Bar */}
@@ -72,7 +102,7 @@ export const Navbar: React.FC = () => {
         <button
           onClick={() =>
             setAnnouncementIdx(
-              (prev) => (prev - 1 + ANNOUNCEMENT_MESSAGES.length) % ANNOUNCEMENT_MESSAGES.length
+              (prev) => (prev - 1 + announcementMessages.length) % announcementMessages.length
             )
           }
           aria-label="Previous offer"
@@ -82,12 +112,12 @@ export const Navbar: React.FC = () => {
         </button>
 
         <span className="min-w-[260px] sm:min-w-[390px] truncate transition-all duration-300">
-          {ANNOUNCEMENT_MESSAGES[announcementIdx]}
+          {announcementMessages[announcementIdx % announcementMessages.length]}
         </span>
 
         <button
           onClick={() =>
-            setAnnouncementIdx((prev) => (prev + 1) % ANNOUNCEMENT_MESSAGES.length)
+            setAnnouncementIdx((prev) => (prev + 1) % announcementMessages.length)
           }
           aria-label="Next offer"
           className="text-zinc-400 hover:text-white transition-colors p-0.5 cursor-pointer"
@@ -223,18 +253,28 @@ export const Navbar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Center Brand Wordmark */}
+        {/* Center Brand Wordmark & Custom Logo */}
         <div className="shrink-0 text-center">
           <button
             onClick={() => {
               setActiveView('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="focus:outline-none cursor-pointer group"
+            className="focus:outline-none cursor-pointer group inline-flex items-center justify-center gap-2.5"
           >
-            <span className="font-sans text-xl sm:text-2xl font-bold tracking-[0.26em] text-[#111111] uppercase whitespace-nowrap">
-              HOUSE OF EM5
-            </span>
+            {showLogoImage && (
+              <img
+                src={brandConfig.logoUrl}
+                alt={brandConfig.brandName}
+                style={{ height: `${brandConfig.logoHeightPx || 36}px` }}
+                className="w-auto object-contain max-w-[160px]"
+              />
+            )}
+            {showBrandText && (
+              <span className="font-sans text-xl sm:text-2xl font-bold tracking-[0.26em] text-[#111111] uppercase whitespace-nowrap">
+                {brandConfig.brandName || 'HOUSE OF EM5'}
+              </span>
+            )}
           </button>
         </div>
 
@@ -248,15 +288,62 @@ export const Navbar: React.FC = () => {
             <Search className="w-5 h-5 stroke-[1.6]" />
           </button>
 
-          <button
-            onClick={handleAccountClick}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#111111] hover:text-[#666666] transition-colors whitespace-nowrap cursor-pointer py-1.5 px-2"
-          >
-            <User className="w-4 h-4 stroke-[1.7]" />
-            <span className="hidden sm:inline">
-              {currentUser ? currentUser.name.split(' ')[0] : 'Login / Sign Up'}
-            </span>
-          </button>
+          {/* User Account Trigger / Dropdown with Sign Out */}
+          {currentUser ? (
+            <div
+              className="relative"
+              onMouseEnter={() => setAccountDropdownOpen(true)}
+              onMouseLeave={() => setAccountDropdownOpen(false)}
+            >
+              <button
+                onClick={handleAccountClick}
+                className="flex items-center gap-1.5 text-xs font-medium text-[#111111] hover:text-[#666666] transition-colors whitespace-nowrap cursor-pointer py-1.5 px-2"
+              >
+                <User className="w-4 h-4 stroke-[1.7]" />
+                <span className="hidden sm:inline">{currentUser.name.split(' ')[0]}</span>
+                <ChevronDown className="w-3 h-3 hidden sm:inline text-zinc-500" />
+              </button>
+
+              {accountDropdownOpen && (
+                <div className="absolute right-0 top-full pt-1 w-56 z-50">
+                  <div className="bg-white border border-[#E5E5E5] shadow-lg py-2">
+                    <div className="px-4 py-2 border-b border-zinc-100">
+                      <p className="text-xs font-semibold text-[#111111] truncate">
+                        {currentUser.name}
+                      </p>
+                      <p className="text-[11px] text-[#666666] truncate">{currentUser.email}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setAccountDropdownOpen(false);
+                        setActiveView('account');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="w-full text-left px-4 py-2.5 text-xs text-[#111111] hover:bg-[#F7F5F2] transition-colors flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Package className="w-3.5 h-3.5 text-zinc-500" />
+                      <span>My Account &amp; Orders</span>
+                    </button>
+                    <button
+                      onClick={handleSignOut}
+                      className="w-full text-left px-4 py-2.5 text-xs text-rose-700 hover:bg-rose-50 transition-colors flex items-center gap-2.5 border-t border-zinc-100 cursor-pointer font-medium"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              onClick={handleAccountClick}
+              className="flex items-center gap-1.5 text-xs font-medium text-[#111111] hover:text-[#666666] transition-colors whitespace-nowrap cursor-pointer py-1.5 px-2"
+            >
+              <User className="w-4 h-4 stroke-[1.7]" />
+              <span className="hidden sm:inline">Login / Sign Up</span>
+            </button>
+          )}
 
           <button
             onClick={() => setIsCartDrawerOpen(true)}
@@ -355,18 +442,31 @@ export const Navbar: React.FC = () => {
               Order Samples
             </button>
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                handleAccountClick();
-              }}
-              className="text-left py-1.5 text-[#111111] font-semibold"
-            >
-              {currentUser ? `Account (${currentUser.name})` : 'Login / Sign Up'}
-            </button>
+            <div className="pt-1 flex items-center justify-between">
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleAccountClick();
+                }}
+                className="text-left py-1.5 text-[#111111] font-semibold"
+              >
+                {currentUser ? `Account (${currentUser.name})` : 'Login / Sign Up'}
+              </button>
+
+              {currentUser && (
+                <button
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
     </header>
   );
 };
+

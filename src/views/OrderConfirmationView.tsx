@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 
 export const OrderConfirmationView: React.FC = () => {
-  const { selectedOrder, orders, formatPrice, setActiveView } = useStore();
+  const { selectedOrder, orders, formatPrice, setActiveView, brandConfig } = useStore();
 
   const order = selectedOrder || orders[0];
 
@@ -34,11 +34,19 @@ export const OrderConfirmationView: React.FC = () => {
       {/* Printable Receipt Card */}
       <div className="bg-white border-2 border-[#C59B4E] p-8 sm:p-12 shadow-xl relative">
         <div className="text-center border-b border-zinc-200 pb-8 space-y-2">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#111111] text-[#E6C674] flex items-center justify-center font-serif text-sm font-bold tracking-wider shadow-md">
-            EM5
-          </div>
+          {brandConfig.logoUrl ? (
+            <img
+              src={brandConfig.logoUrl}
+              alt={brandConfig.brandName}
+              className="h-12 w-auto mx-auto object-contain"
+            />
+          ) : (
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#111111] text-[#E6C674] flex items-center justify-center font-serif text-sm font-bold tracking-wider shadow-md">
+              {brandConfig.shortMonogram || 'EM5'}
+            </div>
+          )}
           <h1 className="font-serif text-3xl tracking-[0.16em] text-[#111111] uppercase font-medium">
-            HOUSE OF EM5
+            {brandConfig.brandName || 'HOUSE OF EM5'}
           </h1>
           <p className="text-[10px] tracking-[0.35em] uppercase text-[#8F6A24]">
             Accessible Luxury Perfumery · Official Tax Invoice
@@ -152,8 +160,10 @@ export const OrderConfirmationView: React.FC = () => {
 
         {/* Footer Note */}
         <div className="mt-10 pt-6 border-t border-zinc-200 text-center space-y-1 text-zinc-500 text-[11px] font-light">
-          <p>Thank you for choosing House of EM5.</p>
-          <p className="text-zinc-400">Dispatched from House of EM5 Studio, Indore, Madhya Pradesh, India.</p>
+          <p>Thank you for choosing {brandConfig.brandName || 'House of EM5'}.</p>
+          <p className="text-zinc-400">
+            Dispatched from {brandConfig.brandName || 'House of EM5'} Studio, {brandConfig.studioLocation || 'Indore, Madhya Pradesh, India'}.
+          </p>
         </div>
 
         {/* Actions */}

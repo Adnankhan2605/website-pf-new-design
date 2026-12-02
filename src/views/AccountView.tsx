@@ -12,7 +12,9 @@ import {
   CheckCircle2,
   Clock,
   Printer,
-  ChevronRight
+  ChevronRight,
+  LogOut,
+  Save
 } from 'lucide-react';
 
 export const AccountView: React.FC = () => {
@@ -22,12 +24,37 @@ export const AccountView: React.FC = () => {
     products,
     formatPrice,
     setSelectedOrder,
-    setActiveView
+    setActiveView,
+    currentUser,
+    loginUser,
+    logoutUser,
+    brandConfig,
+    showToast
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'wishlist' | 'addresses' | 'details'>('overview');
 
+  const displayName = currentUser?.name || 'Aarav Sharma';
+  const displayEmail = currentUser?.email || 'aarav.sharma@example.in';
+
+  const [profileName, setProfileName] = useState(displayName);
+  const [profileEmail, setProfileEmail] = useState(displayEmail);
+  const [favoriteFamily, setFavoriteFamily] = useState('Smoky');
+
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
+
+  const handleSignOut = () => {
+    logoutUser();
+    setActiveView('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !profileEmail.trim()) return;
+    loginUser(profileName.trim(), profileEmail.trim());
+    showToast('Profile Saved', 'Your account details and scent profile have been updated.', 'success');
+  };
 
   const getStatusBadge = (status: OrderStatus) => {
     switch (status) {
@@ -62,17 +89,17 @@ export const AccountView: React.FC = () => {
       <div className="bg-[#111111] text-white p-8 sm:p-10 border-b border-[#C59B4E]/30 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div>
           <span className="text-[10px] uppercase tracking-[0.3em] text-[#C59B4E] font-medium">
-            Club EM5 Member
+            {brandConfig.brandName || 'HOUSE OF EM5'} · COLLECTOR ACCOUNT
           </span>
           <h1 className="font-serif text-3xl sm:text-4xl text-white mt-1">
-            Welcome, Aarav Sharma
+            Welcome, {displayName}
           </h1>
           <p className="text-xs text-zinc-300 font-light mt-1">
-            Collector Member · Bengaluru · Priority Free Shipping Enabled
+            {displayEmail} · Priority Free Shipping Enabled
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="bg-[#18181B] border border-zinc-800 p-3 text-center min-w-[90px]">
             <span className="block font-serif text-xl text-[#E6C674] tabular-nums">{orders.length}</span>
             <span className="text-[10px] uppercase tracking-wider text-zinc-400">Orders</span>
@@ -81,6 +108,13 @@ export const AccountView: React.FC = () => {
             <span className="block font-serif text-xl text-[#E6C674] tabular-nums">{wishlist.length}</span>
             <span className="text-[10px] uppercase tracking-wider text-zinc-400">Wishlist</span>
           </div>
+          <button
+            onClick={handleSignOut}
+            className="px-4 py-3 bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs uppercase tracking-wider font-semibold transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </div>
 
@@ -152,19 +186,31 @@ export const AccountView: React.FC = () => {
             <ShieldCheck className="w-4 h-4" />
             <span>Scent Profile</span>
           </button>
+
+          <div className="pt-2 mt-2 border-t border-zinc-200">
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-3 px-4 py-3 text-xs uppercase tracking-wider text-left text-rose-700 hover:bg-rose-50 font-semibold transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </aside>
 
         {/* Tab Content */}
         <div className="lg:col-span-9 bg-white border border-zinc-200 p-6 sm:p-8">
           {activeTab === 'overview' && (
             <div className="space-y-8">
-              <div>
-                <h3 className="font-serif text-2xl text-zinc-900">
-                  Club EM5 Dashboard
-                </h3>
-                <p className="text-xs text-zinc-500 font-light mt-1">
-                  Track your orders, manage saved delivery addresses, and revisit wishlisted extraits.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-serif text-2xl text-zinc-900">
+                    {brandConfig.brandName || 'House of EM5'} Dashboard
+                  </h3>
+                  <p className="text-xs text-zinc-500 font-light mt-1">
+                    Track your orders, manage saved delivery addresses, and revisit wishlisted extraits.
+                  </p>
+                </div>
               </div>
 
               <div className="border border-zinc-200 p-6 bg-[#FAFAFA]">
@@ -234,7 +280,7 @@ export const AccountView: React.FC = () => {
               <div className="border-b border-zinc-200 pb-4">
                 <h3 className="font-serif text-2xl text-zinc-900">Order History &amp; Invoices</h3>
                 <p className="text-xs text-zinc-500 font-light mt-0.5">
-                  Track your parcels and view printable House of EM5 tax invoices.
+                  Track your parcels and view printable {brandConfig.brandName || 'House of EM5'} tax invoices.
                 </p>
               </div>
 
@@ -311,7 +357,7 @@ export const AccountView: React.FC = () => {
               <div>
                 <h3 className="font-serif text-2xl text-zinc-900">Saved Wishlist</h3>
                 <p className="text-xs text-zinc-500 font-light mt-0.5">
-                  Your shortlisted House of EM5 sprays, solid balms, and elixirs.
+                  Your shortlisted {brandConfig.brandName || 'House of EM5'} sprays, solid balms, and elixirs.
                 </p>
               </div>
 
@@ -348,7 +394,7 @@ export const AccountView: React.FC = () => {
                     Default Home Address
                   </span>
                   <h4 className="font-serif text-base font-semibold text-zinc-900">
-                    Aarav Sharma
+                    {displayName}
                   </h4>
                   <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
                     100 Feet Road, Indiranagar, Flat 304<br />
@@ -363,7 +409,7 @@ export const AccountView: React.FC = () => {
                     Work Address
                   </span>
                   <h4 className="font-serif text-base font-semibold text-zinc-900">
-                    Aarav Sharma (BKC Studio)
+                    {displayName} (BKC Studio)
                   </h4>
                   <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
                     Tower B, Bandra Kurla Complex<br />
@@ -381,16 +427,17 @@ export const AccountView: React.FC = () => {
               <div>
                 <h3 className="font-serif text-2xl text-zinc-900">Account &amp; Scent Profile</h3>
                 <p className="text-xs text-zinc-500 font-light mt-0.5">
-                  Customize your preferred scent family for future drops.
+                  Customize your account profile and preferred scent family for future drops.
                 </p>
               </div>
 
-              <div className="space-y-4 text-xs">
+              <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
                 <div>
                   <label className="block text-zinc-600 mb-1">Full Name</label>
                   <input
                     type="text"
-                    defaultValue="Aarav Sharma"
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
                     className="w-full p-2.5 bg-zinc-50 border border-zinc-300"
                   />
                 </div>
@@ -398,20 +445,44 @@ export const AccountView: React.FC = () => {
                   <label className="block text-zinc-600 mb-1">Email Address</label>
                   <input
                     type="email"
-                    defaultValue="aarav.sharma@example.in"
+                    value={profileEmail}
+                    onChange={(e) => setProfileEmail(e.target.value)}
                     className="w-full p-2.5 bg-zinc-50 border border-zinc-300"
                   />
                 </div>
                 <div>
                   <label className="block text-zinc-600 mb-1">Favorite Scent Profile</label>
-                  <select defaultValue="Smoky" className="w-full p-2.5 bg-zinc-50 border border-zinc-300">
+                  <select
+                    value={favoriteFamily}
+                    onChange={(e) => setFavoriteFamily(e.target.value)}
+                    className="w-full p-2.5 bg-zinc-50 border border-zinc-300"
+                  >
                     <option value="Smoky">Smoky &amp; Dark Oud (Aghori)</option>
                     <option value="Woody">Woody &amp; Fougère (Viking / Barbershop)</option>
                     <option value="Oriental">Amber &amp; Saffron (Constant / Nomad)</option>
                     <option value="Floral">Fresh Florals (Flora)</option>
                   </select>
                 </div>
-              </div>
+
+                <div className="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200">
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 bg-[#111111] hover:bg-zinc-800 text-[#E6C674] text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Profile Changes</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out of Account</span>
+                  </button>
+                </div>
+              </form>
             </div>
           )}
         </div>
@@ -419,3 +490,4 @@ export const AccountView: React.FC = () => {
     </div>
   );
 };
+
