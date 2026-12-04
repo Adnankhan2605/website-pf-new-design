@@ -71,8 +71,25 @@ interface StoreContextType {
   }) => void;
 
   // User Session
-  currentUser: { name: string; email: string } | null;
-  loginUser: (name: string, email: string) => void;
+  currentUser: {
+    id?: number;
+    name: string;
+    email: string;
+    picture?: string | null;
+    google_id?: string | null;
+    authProvider?: 'google' | 'email';
+  } | null;
+  loginUser: (
+    name: string,
+    email: string,
+    extra?: {
+      id?: number;
+      picture?: string | null;
+      google_id?: string | null;
+      authProvider?: 'google' | 'email';
+      sessionToken?: string;
+    }
+  ) => void;
   logoutUser: () => void;
 
   // Catalog
@@ -153,24 +170,24 @@ const CURRENCY_RATES: Record<Currency, { rate: number; symbol: string; prefix: b
 };
 
 export const DEFAULT_BRAND_CONFIG: BrandConfig = {
-  brandName: 'HOUSE OF EM5',
-  shortMonogram: 'EM5',
+  brandName: 'DAL AL AREEJ',
+  shortMonogram: 'DAA',
   tagline: 'A Symphony of Fragrance',
   description:
-    'Indulge in the enchanting world of perfumes with House of EM5, the best perfume brand in India. Whether you seek a captivating perfume for men or a mesmerizing fragrance for women, our curated collection has something for everyone.',
+    'Indulge in the enchanting world of perfumes with Dal Al Areej, the best perfume brand in India. Whether you seek a captivating perfume for men or a mesmerizing fragrance for women, our curated collection has something for everyone.',
   logoUrl: '',
   logoDisplayMode: 'logo-and-text',
   logoHeightPx: 36,
-  primaryAccentColor: '#C59B4E',
+  primaryAccentColor: '#C59B56',
   announcementMessages: [
     'Free Shipping above 999 INR',
     'FLAT 10% OFF On Orders above 1499 INR',
     'FLAT 20% OFF On Orders above 2499 INR (Automatically Applied)',
     'COD Eligible Above 999 INR'
   ],
-  copyrightText: 'All rights reserved - EM5 Formulations Pvt Ltd',
-  instagramHandle: '@houseofem5',
-  supportEmail: 'care@houseofem5.com',
+  copyrightText: 'All rights reserved - Dal Al Areej Formulations Pvt Ltd',
+  instagramHandle: '@dalalareej',
+  supportEmail: 'care@dalalareej.com',
   studioLocation: 'Indore, Madhya Pradesh, India'
 };
 
@@ -191,15 +208,70 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [activeNoteFilter, setActiveNoteFilter] = useState<ScentNoteTag | 'All'>('All');
 
   // Auth User
-  const [currentUser, setCurrentUser] = useState<{ name: string; email: string } | null>(() => {
+  const [currentUser, setCurrentUser] = useState<{
+    id?: number;
+    name: string;
+    email: string;
+    picture?: string | null;
+    google_id?: string | null;
+    authProvider?: 'google' | 'email';
+  } | null>(() => {
     try {
       const saved = localStorage.getItem('em5_v2_user');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Purge legacy hardcoded mock account ('aarav.sharma@gmail.com') that had no real Google ID or authProvider
+        if (
+          parsed &&
+          parsed.email === 'aarav.sharma@gmail.com' &&
+          !parsed.google_id &&
+          !parsed.authProvider
+        ) {
+          localStorage.removeItem('em5_v2_user');
+          return null;
+        }
+        return parsed;
+      }
     } catch {
       // ignore
     }
     return null;
   });
+
+  // Verify backend session cookie / token on mount
+  useEffect(() => {
+    let cancelled = false;
+    const verifyBackendSession = async () => {
+      try {
+        const token = localStorage.getItem('dal_session_token');
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        const res = await fetch('/api/auth/me', {
+          method: 'GET',
+          headers,
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled && data?.user) {
+            setCurrentUser(data.user);
+            localStorage.setItem('em5_v2_user', JSON.stringify(data.user));
+          }
+        } else if (token) {
+          // Backend session expired or invalid
+          localStorage.removeItem('dal_session_token');
+        }
+      } catch {
+        // Ignore network error during initial check
+      }
+    };
+    verifyBackendSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Brand Configuration from localStorage
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(() => {
@@ -207,7 +279,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const saved = localStorage.getItem('em5_v2_brand_config');
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...DEFAULT_BRAND_CONFIG, ...parsed };
+        const migratedDescription =
+          typeof parsed.description === 'string'
+            ? parsed.description.replace(/House of EM5/gi, 'Dal Al Areej')
+            : DEFAULT_BRAND_CONFIG.description;
+        return {
+          ...DEFAULT_BRAND_CONFIG,
+          ...parsed,
+          description: migratedDescription,
+        };
       }
     } catch (e) {
       console.error('Error loading brand config:', e);
@@ -226,7 +306,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [brandConfig]);
 
-  // Products from localStorage (using em5_v2_products key for the new 24-item catalog)
+  // Products from localStorage
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem('em5_v2_products');
@@ -332,26 +412,88 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // Auth handlers
-  const loginUser = (name: string, email: string) => {
-    const userObj = { name, email };
+  const loginUser = (
+    name: string,
+    email: string,
+    extra?: {
+      id?: number;
+      picture?: string | null;
+      google_id?: string | null;
+      authProvider?: 'google' | 'email';
+      sessionToken?: string;
+    }
+  ) => {
+    const userObj = {
+      id: extra?.id,
+      name,
+      email,
+      picture: extra?.picture ?? null,
+      google_id: extra?.google_id ?? null,
+      authProvider: extra?.authProvider ?? 'email',
+    };
     setCurrentUser(userObj);
     try {
       localStorage.setItem('em5_v2_user', JSON.stringify(userObj));
+      if (extra?.sessionToken) {
+        localStorage.setItem('dal_session_token', extra.sessionToken);
+      }
     } catch {
       // ignore
     }
     setIsAuthModalOpen(false);
-    showToast('Welcome to House of EM5', `Signed in as ${name}. Your cart items are preserved.`, 'success');
+    showToast(
+      `Welcome to ${brandConfig.brandName}`,
+      `Signed in as ${name} (${email}). Your cart items are preserved.`,
+      'success'
+    );
   };
 
   const logoutUser = () => {
-    setCurrentUser(null);
+    // 1. Disable Google Identity Services auto-select so next login always prompts account selection
     try {
-      localStorage.removeItem('em5_v2_user');
+      const win = window as unknown as {
+        google?: {
+          accounts?: {
+            id?: {
+              disableAutoSelect?: () => void;
+              cancel?: () => void;
+            };
+          };
+        };
+      };
+      win.google?.accounts?.id?.disableAutoSelect?.();
+      win.google?.accounts?.id?.cancel?.();
     } catch {
       // ignore
     }
-    showToast('Signed Out', 'You have been signed out.', 'info');
+
+    // 2. Clear backend session cookie and server session
+    try {
+      const token = localStorage.getItem('dal_session_token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+      }).catch(() => {
+        // ignore network errors on logout
+      });
+    } catch {
+      // ignore
+    }
+
+    // 3. Clear client auth state
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem('em5_v2_user');
+      localStorage.removeItem('dal_session_token');
+    } catch {
+      // ignore
+    }
+    showToast('Signed Out', 'You have been signed out and your Google session has been cleared.', 'info');
   };
 
   // Navigation helpers
@@ -467,9 +609,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const cartSubtotal = cart.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
 
-  // Automatic Tiered Discount Logic:
-  // FLAT 20% OFF above Rs. 2,499
-  // FLAT 10% OFF above Rs. 1,499
+  // Automatic Tiered Discount Logic
   const autoDiscountPercent =
     cartSubtotal >= 2499 ? 20 : cartSubtotal >= 1499 ? 10 : 0;
 
@@ -535,8 +675,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     customer: Order['customer'];
     paymentMethod: 'card' | 'upi' | 'cod';
   }): Order => {
-    const newOrderId = `EM5-${Math.floor(100000 + Math.random() * 900000)}`;
-    const newTracking = `BLUEDART-EM5-${Math.floor(10000 + Math.random() * 90000)}`;
+    const newOrderId = `DAA-${Math.floor(100000 + Math.random() * 900000)}`;
+    const newTracking = `BLUEDART-DAA-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const newOrder: Order = {
       id: newOrderId,
@@ -582,7 +722,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Catalog management
   const addProduct = (product: Product) => {
     setProducts((prev) => [product, ...prev]);
-    showToast('Fragrance Added', `${product.name} added to the House of EM5 catalog.`, 'success');
+    showToast('Fragrance Added', `${product.name} added to the catalog.`, 'success');
   };
 
   const updateProduct = (updated: Product) => {
@@ -614,7 +754,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetBrandConfig = () => {
     setBrandConfig(DEFAULT_BRAND_CONFIG);
-    showToast('Branding Reset', 'Restored original House of EM5 branding.', 'info');
+    showToast('Branding Reset', 'Restored default Dal Al Areej branding.', 'info');
   };
 
   return (

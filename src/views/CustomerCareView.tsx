@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 export const CustomerCareView: React.FC = () => {
-  const { showToast } = useStore();
+  const { showToast, brandConfig } = useStore();
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [form, setForm] = useState({
@@ -27,7 +27,7 @@ export const CustomerCareView: React.FC = () => {
       a: 'We offer free Pan-India standard courier shipping on all orders of ₹999 and above (₹99 flat fee below ₹999). Cash on Delivery (COD), UPI, and all major debit/credit cards are supported across 26,000+ Indian pincodes.'
     },
     {
-      q: 'How long do House of EM5 Extraits and Solid Perfumes last?',
+      q: 'How long do Dal Al Areej Extraits and Solid Perfumes last?',
       a: 'Our Perfume Sprays are compounded at up to 30%+ oil concentration for 8–12+ hours of wear (and 12–14+ hours for beast-mode extraits like Aghori and Nomad). Solid Perfumes last 6–8 hours on pulse points and act as an amazing moisture primer underneath sprays.'
     },
     {
@@ -39,7 +39,7 @@ export const CustomerCareView: React.FC = () => {
       a: 'Unscrew the wooden cap, remove the plastic inner stopper plug, screw the beechwood cap back tightly, and invert the bottle for 2–3 seconds once a week so the wood saturates gently—delivering up to 45 days of luxury cabin aroma.'
     },
     {
-      q: 'Are House of EM5 solid perfumes safe for sensitive skin?',
+      q: 'Are Dal Al Areej solid perfumes safe for sensitive skin?',
       a: 'Yes! Our 12g Solid Perfume tins are 100% alcohol-free and formulated using pure beeswax, organic shea butter, and cold-pressed jojoba oil, making them soothing on dry or sensitive skin.'
     }
   ];
@@ -52,7 +52,7 @@ export const CustomerCareView: React.FC = () => {
     }
     showToast(
       'Support Ticket Logged',
-      'Our House of EM5 support team will reply within 4 business hours.',
+      `Our ${brandConfig.brandName || 'Dal Al Areej'} support team will reply within 4 business hours.`,
       'success'
     );
     setForm({
@@ -65,16 +65,16 @@ export const CustomerCareView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 bg-[#FAF3EB] text-[#2A0D18]">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-        <span className="text-xs uppercase tracking-[0.28em] text-[#8F6A24] font-semibold">
+        <span className="text-xs uppercase tracking-[0.28em] text-[#C59B56] font-bold">
           Customer Support
         </span>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#111111]">
-          House of EM5 Care &amp; Helpdesk
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#3B1020]">
+          {brandConfig.brandName || 'Dal Al Areej'} Care &amp; Helpdesk
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-600 font-light leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#6B4C58] leading-relaxed">
           Need help picking your signature scent, tracking an order, or setting up bulk wedding gifts?
           Our fragrance specialists are ready to help.
         </p>
@@ -82,32 +82,32 @@ export const CustomerCareView: React.FC = () => {
 
       {/* Contact Channels */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
-        <div className="p-6 bg-white border border-zinc-200 text-center space-y-2">
-          <Phone className="w-6 h-6 text-[#C59B4E] mx-auto mb-2" />
-          <h3 className="font-serif text-base font-semibold text-zinc-900">Phone &amp; WhatsApp</h3>
-          <p className="text-xs text-zinc-600 font-mono">+91 731 408 5520</p>
-          <p className="text-[11px] text-zinc-400">Mon–Sat · 10:00 AM to 7:00 PM IST</p>
+        <div className="p-6 bg-[#F3E8DC] border border-[#E5D7C8] text-center space-y-2">
+          <Phone className="w-6 h-6 text-[#C59B56] mx-auto mb-2" />
+          <h3 className="font-serif text-base font-bold text-[#3B1020]">Phone &amp; WhatsApp</h3>
+          <p className="text-xs text-[#2A0D18] font-mono font-semibold">+91 731 408 5520</p>
+          <p className="text-[11px] text-[#6B4C58]">Mon–Sat · 10:00 AM to 7:00 PM IST</p>
         </div>
 
-        <div className="p-6 bg-white border border-zinc-200 text-center space-y-2">
-          <Mail className="w-6 h-6 text-[#C59B4E] mx-auto mb-2" />
-          <h3 className="font-serif text-base font-semibold text-zinc-900">Email Support</h3>
-          <p className="text-xs text-zinc-600 font-mono">care@houseofem5.in</p>
-          <p className="text-[11px] text-zinc-400">Replies within 4 business hours</p>
+        <div className="p-6 bg-[#F3E8DC] border border-[#E5D7C8] text-center space-y-2">
+          <Mail className="w-6 h-6 text-[#C59B56] mx-auto mb-2" />
+          <h3 className="font-serif text-base font-bold text-[#3B1020]">Email Support</h3>
+          <p className="text-xs text-[#2A0D18] font-mono font-semibold">{brandConfig.supportEmail || 'care@dalalareej.com'}</p>
+          <p className="text-[11px] text-[#6B4C58]">Replies within 4 business hours</p>
         </div>
 
-        <div className="p-6 bg-white border border-zinc-200 text-center space-y-2">
-          <Clock className="w-6 h-6 text-[#C59B4E] mx-auto mb-2" />
-          <h3 className="font-serif text-base font-semibold text-zinc-900">Studio Dispatch</h3>
-          <p className="text-xs text-zinc-600">Vijay Nagar, Indore, MP</p>
-          <p className="text-[11px] text-zinc-400">Same-day dispatch before 2 PM IST</p>
+        <div className="p-6 bg-[#F3E8DC] border border-[#E5D7C8] text-center space-y-2">
+          <Clock className="w-6 h-6 text-[#C59B56] mx-auto mb-2" />
+          <h3 className="font-serif text-base font-bold text-[#3B1020]">Studio Dispatch</h3>
+          <p className="text-xs text-[#2A0D18] font-semibold">Vijay Nagar, Indore, MP</p>
+          <p className="text-[11px] text-[#6B4C58]">Same-day dispatch before 2 PM IST</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* FAQ Accordion */}
         <div className="lg:col-span-7 space-y-4">
-          <h2 className="font-serif text-2xl text-zinc-900 mb-6">
+          <h2 className="font-serif text-2xl text-[#3B1020] mb-6">
             Frequently Asked Questions
           </h2>
 
@@ -117,22 +117,22 @@ export const CustomerCareView: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className="border border-zinc-200 bg-white transition-all overflow-hidden"
+                  className="border border-[#E5D7C8] bg-[#F3E8DC] transition-all overflow-hidden"
                 >
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full p-5 text-left flex items-center justify-between text-xs sm:text-sm font-serif font-medium text-zinc-900 hover:text-[#8F6A24] transition-colors cursor-pointer"
+                    className="w-full p-5 text-left flex items-center justify-between text-xs sm:text-sm font-serif font-semibold text-[#2A0D18] hover:text-[#3B1020] transition-colors cursor-pointer"
                   >
                     <span>{faq.q}</span>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-zinc-400 shrink-0 ml-2" />
+                      <ChevronUp className="w-4 h-4 text-[#C59B56] shrink-0 ml-2" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0 ml-2" />
+                      <ChevronDown className="w-4 h-4 text-[#C59B56] shrink-0 ml-2" />
                     )}
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs text-zinc-600 font-light leading-relaxed border-t border-zinc-100">
+                    <div className="px-5 pb-5 pt-2 text-xs text-[#6B4C58] leading-relaxed border-t border-[#E5D7C8] bg-[#FAF3EB]">
                       {faq.a}
                     </div>
                   )}
@@ -143,56 +143,56 @@ export const CustomerCareView: React.FC = () => {
         </div>
 
         {/* Contact Form */}
-        <div className="lg:col-span-5 bg-white border border-zinc-200 p-6 sm:p-8">
-          <h3 className="font-serif text-xl text-zinc-900 mb-1">
+        <div className="lg:col-span-5 bg-[#F3E8DC] border border-[#E5D7C8] p-6 sm:p-8">
+          <h3 className="font-serif text-xl text-[#3B1020] mb-1">
             Message Our Fragrance Desk
           </h3>
-          <p className="text-xs text-zinc-500 font-light mb-6">
+          <p className="text-xs text-[#6B4C58] mb-6">
             Questions about scent notes, layering combos, or order tracking? Write to us below.
           </p>
 
           <form onSubmit={handleContactSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block text-zinc-600 mb-1 font-medium">Your Name *</label>
+              <label className="block text-[#2A0D18] mb-1 font-semibold">Your Name *</label>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full p-2.5 bg-zinc-50 border border-zinc-300 focus:outline-none focus:border-[#C59B4E]"
+                className="w-full p-2.5 bg-white border border-[#E5D7C8] focus:outline-none focus:ring-1 focus:ring-[#C59B56] focus:border-[#C59B56] text-[#2A0D18]"
                 placeholder="e.g. Rohan Malhotra"
               />
             </div>
 
             <div>
-              <label className="block text-zinc-600 mb-1 font-medium">Email Address *</label>
+              <label className="block text-[#2A0D18] mb-1 font-semibold">Email Address *</label>
               <input
                 type="email"
                 required
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full p-2.5 bg-zinc-50 border border-zinc-300 focus:outline-none focus:border-[#C59B4E]"
+                className="w-full p-2.5 bg-white border border-[#E5D7C8] focus:outline-none focus:ring-1 focus:ring-[#C59B56] focus:border-[#C59B56] text-[#2A0D18]"
                 placeholder="you@example.in"
               />
             </div>
 
             <div>
-              <label className="block text-zinc-600 mb-1 font-medium">Order Number (Optional)</label>
+              <label className="block text-[#2A0D18] mb-1 font-semibold">Order Number (Optional)</label>
               <input
                 type="text"
                 value={form.orderNumber}
                 onChange={(e) => setForm({ ...form, orderNumber: e.target.value })}
-                className="w-full p-2.5 bg-zinc-50 border border-zinc-300 focus:outline-none focus:border-[#C59B4E]"
-                placeholder="e.g. EM5-492810"
+                className="w-full p-2.5 bg-white border border-[#E5D7C8] focus:outline-none focus:ring-1 focus:ring-[#C59B56] focus:border-[#C59B56] text-[#2A0D18]"
+                placeholder="e.g. DAA-492810"
               />
             </div>
 
             <div>
-              <label className="block text-zinc-600 mb-1 font-medium">Topic</label>
+              <label className="block text-[#2A0D18] mb-1 font-semibold">Topic</label>
               <select
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className="w-full p-2.5 bg-zinc-50 border border-zinc-300 focus:outline-none focus:border-[#C59B4E]"
+                className="w-full p-2.5 bg-white border border-[#E5D7C8] focus:outline-none focus:ring-1 focus:ring-[#C59B56] focus:border-[#C59B56] text-[#2A0D18]"
               >
                 <option value="Order Tracking & Delivery">Order Tracking &amp; Delivery</option>
                 <option value="Fragrance Recommendation">Fragrance Recommendation</option>
@@ -202,20 +202,20 @@ export const CustomerCareView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-zinc-600 mb-1 font-medium">Message *</label>
+              <label className="block text-[#2A0D18] mb-1 font-semibold">Message *</label>
               <textarea
                 rows={4}
                 required
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                className="w-full p-2.5 bg-zinc-50 border border-zinc-300 focus:outline-none focus:border-[#C59B4E]"
+                className="w-full p-2.5 bg-white border border-[#E5D7C8] focus:outline-none focus:ring-1 focus:ring-[#C59B56] focus:border-[#C59B56] text-[#2A0D18]"
                 placeholder="How can we help you today?"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 bg-[#111111] hover:bg-zinc-800 text-[#E6C674] text-xs font-semibold uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 bg-[#3B1020] hover:bg-[#2A0A15] text-[#FAF3EB] text-xs font-bold uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send Message</span>

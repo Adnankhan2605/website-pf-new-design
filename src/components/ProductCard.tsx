@@ -14,7 +14,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     formatPrice,
     getProductBasePrice,
     addToCart,
-    setQuickviewProduct
+    setQuickviewProduct,
+    brandConfig
   } = useStore();
 
   const basePrice = getProductBasePrice(product);
@@ -33,25 +34,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <div className="group relative flex flex-col bg-white border border-[#E5E5E5] transition-all duration-300 hover:border-[#111111]/40">
-      {/* Square Product Bottle Visual Area */}
+    <div className="group relative flex flex-col bg-[#F3E8DC] border border-[#E5D7C8] transition-all duration-300 hover:border-[#C59B56] hover:shadow-md">
+      {/* Top Card Header Bar: #2A0D18 brand title and #C59B56 EXPLORE -> link */}
       <div
         onClick={() => openProductDetail(product.id)}
-        className="relative aspect-square w-full bg-[#F7F5F2] flex items-center justify-center p-6 cursor-pointer overflow-hidden"
+        className="px-4 pt-3 pb-1 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] cursor-pointer"
+      >
+        <span className="font-bold text-[#2A0D18]">
+          {brandConfig.brandName || 'DAL AL AREEJ'}
+        </span>
+        <span className="font-bold text-[#C59B56] group-hover:translate-x-0.5 transition-transform">
+          EXPLORE →
+        </span>
+      </div>
+
+      {/* Square Product Bottle Visual Area — Soft Champagne (#F3E8DC) with Warm Champagne (#FAF3EB) stage */}
+      <div
+        onClick={() => openProductDetail(product.id)}
+        className="relative aspect-square w-full bg-[#FAF3EB]/75 group-hover:bg-[#FAF3EB] transition-colors flex items-center justify-center p-6 cursor-pointer overflow-hidden border-y border-[#E5D7C8]"
       >
         {/* Top Badges: Season tag, Gender tag, and Sale pill badge */}
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10 pointer-events-none">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="px-2 py-0.5 bg-white/95 border border-[#E5E5E5] text-[#111111] text-[10px] font-medium tracking-wide">
+            <span className="px-2 py-0.5 bg-[#FAF3EB] border border-[#E5D7C8] text-[#2A0D18] text-[10px] font-semibold tracking-wide">
               {product.season}
             </span>
-            <span className="px-2 py-0.5 bg-[#111111] text-white text-[10px] font-medium tracking-wide">
+            <span className="px-2 py-0.5 bg-[#F3E8DC] border border-[#E5D7C8] text-[#2A0D18] text-[10px] font-bold tracking-wide">
               {product.gender}
             </span>
           </div>
 
           {hasSale && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold uppercase tracking-wider shrink-0">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#C59B56] text-[#2A0D18] text-[10px] font-bold uppercase tracking-wider shrink-0 shadow-xs">
               Sale
             </span>
           )}
@@ -82,49 +96,56 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             e.stopPropagation();
             setQuickviewProduct(product);
           }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-white/95 hover:bg-[#111111] text-[#111111] hover:text-white border border-[#E5E5E5] text-[11px] font-medium tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center gap-1.5 shadow-sm cursor-pointer z-20 whitespace-nowrap"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-[#FAF3EB] hover:bg-[#3B1020] text-[#2A0D18] hover:text-[#FAF3EB] border border-[#E5D7C8] hover:border-[#3B1020] text-[11px] font-semibold tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center gap-1.5 shadow-sm cursor-pointer z-20 whitespace-nowrap"
         >
           <Eye className="w-3.5 h-3.5" />
           <span>Quickview</span>
         </button>
       </div>
 
-      {/* Product Details Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between bg-white">
+      {/* Product Details Body — Soft Champagne (#F3E8DC) */}
+      <div className="p-4 flex-1 flex flex-col justify-between bg-[#F3E8DC]">
         <div className="space-y-2">
           {/* Product Title */}
           <h3
             onClick={() => openProductDetail(product.id)}
-            className="font-sans text-sm font-semibold text-[#111111] hover:text-[#666666] transition-colors cursor-pointer line-clamp-1"
+            className="font-sans text-sm font-bold text-[#2A0D18] hover:text-[#3B1020] transition-colors cursor-pointer line-clamp-1"
           >
             {product.name}
           </h3>
 
-          {/* Size Pill */}
-          <div>
-            <span className="inline-block px-2 py-0.5 bg-[#F7F5F2] border border-[#E5E5E5] text-[#666666] text-[11px] font-medium">
+          {/* Size Pill & Explore Link */}
+          <div className="flex items-center justify-between">
+            <span className="inline-block px-2 py-0.5 bg-[#FAF3EB] border border-[#E5D7C8] text-[#2A0D18] text-[11px] font-semibold">
               Size: {product.defaultVolume}
             </span>
+            <button
+              type="button"
+              onClick={() => openProductDetail(product.id)}
+              className="text-[10px] font-bold uppercase tracking-wider text-[#C59B56] hover:underline cursor-pointer"
+            >
+              EXPLORE →
+            </button>
           </div>
 
           {/* Price Row */}
           <div className="flex items-baseline gap-2 pt-0.5">
             {product.priceRangeLabel ? (
               <>
-                <span className="font-sans text-sm font-bold text-[#111111] tabular-nums">
+                <span className="font-sans text-sm font-bold text-[#2A0D18] tabular-nums">
                   {product.priceRangeLabel}
                 </span>
-                <span className="text-xs text-[#666666] line-through tabular-nums">
+                <span className="text-xs text-[#6B4C58]/80 line-through tabular-nums">
                   {formatPrice(product.mrp)}
                 </span>
               </>
             ) : (
               <>
-                <span className="font-sans text-sm font-bold text-[#111111] tabular-nums">
+                <span className="font-sans text-sm font-bold text-[#2A0D18] tabular-nums">
                   {formatPrice(basePrice)}
                 </span>
                 {hasSale && (
-                  <span className="text-xs text-[#666666] line-through tabular-nums">
+                  <span className="text-xs text-[#6B4C58]/80 line-through tabular-nums">
                     {formatPrice(product.mrp)}
                   </span>
                 )}
@@ -133,23 +154,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </div>
 
           {/* Scent Notes Line Underneath Price */}
-          <p className="text-[11px] text-[#666666] font-normal truncate">
+          <p className="text-[11px] text-[#6B4C58] font-medium truncate">
             {product.notesLine}
           </p>
         </div>
 
-        {/* Full-Width Action Button */}
+        {/* Full-Width Action Button — Deep Burgundy (#3B1020) primary CTA with #FAF3EB text */}
         <div className="mt-4">
           <button
             type="button"
             disabled={isSoldOut}
             onClick={handleActionClick}
-            className={`w-full py-2.5 px-3 text-xs font-semibold tracking-wider uppercase transition-colors border ${
+            className={`w-full py-2.5 px-3 text-xs font-bold tracking-wider uppercase transition-colors border ${
               isSoldOut
-                ? 'bg-[#F7F5F2] text-[#666666] border-[#E5E5E5] cursor-not-allowed'
+                ? 'bg-[#FAF3EB] text-[#6B4C58]/60 border-[#E5D7C8] cursor-not-allowed'
                 : isSelectOptions
-                ? 'bg-white hover:bg-[#111111] text-[#111111] hover:text-white border-[#111111] cursor-pointer'
-                : 'bg-[#111111] hover:bg-zinc-800 text-white border-[#111111] cursor-pointer'
+                ? 'bg-[#FAF3EB] hover:bg-[#3B1020] text-[#2A0D18] hover:text-[#FAF3EB] border-[#3B1020] cursor-pointer'
+                : 'bg-[#3B1020] hover:bg-[#2A0A15] text-[#FAF3EB] border-[#3B1020] cursor-pointer'
             }`}
           >
             {isSoldOut

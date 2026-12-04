@@ -55,7 +55,7 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#FAF3EB] text-[#2A0D18] selection:bg-[#3B1020] selection:text-[#FAF3EB]">
       {!isStaffRoute && <Navbar />}
 
       <main className="flex-1">

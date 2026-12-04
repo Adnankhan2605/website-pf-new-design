@@ -1,15 +1,42 @@
 @import "tailwindcss";
 
+@theme {
+  --color-warm-champagne: #FAF3EB;
+  --color-soft-champagne: #F3E8DC;
+  --color-border-champagne: #E5D7C8;
+  --color-deep-burgundy: #2A0A15;
+  --color-royal-burgundy: #3B1020;
+  --color-rich-burgundy: #4A1528;
+  --color-border-burgundy: #5A2237;
+  --color-plum-charcoal: #2A0D18;
+  --color-muted-plum: #6B4C58;
+  --color-muted-champagne: #E2D3C5;
+  --color-brushed-gold: #C59B56;
+  --color-brushed-gold-hover: #B08642;
+}
+
 @layer base {
   :root {
+    --color-warm-champagne: #FAF3EB;
+    --color-soft-champagne: #F3E8DC;
+    --color-border-champagne: #E5D7C8;
+    --color-deep-burgundy: #2A0A15;
+    --color-royal-burgundy: #3B1020;
+    --color-rich-burgundy: #4A1528;
+    --color-border-burgundy: #5A2237;
+    --color-plum-charcoal: #2A0D18;
+    --color-muted-plum: #6B4C58;
+    --color-muted-champagne: #E2D3C5;
+    --color-brushed-gold: #C59B56;
+    --color-brushed-gold-hover: #B08642;
     --font-serif: 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   body {
     font-family: var(--font-sans);
-    color: #111111;
-    background-color: #FAFAFA;
+    color: #2A0D18;
+    background-color: #FAF3EB;
   }
 
   h1, h2, h3, .font-serif {
@@ -23,12 +50,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3F2EF;
+  background: #F3E8DC;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C59B4E;
+  background: #C59B56;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9A742C;
+  background: #3B1020;
 }
